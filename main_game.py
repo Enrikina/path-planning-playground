@@ -64,7 +64,7 @@ class MainGame:
         pygame.display.set_caption("Path Planning Playground")
         self.run_loop()
 
-    def switch_to_map_mode_ui(self) -> None:
+    def from_menu_to_map(self) -> None:
         print("Switching to DRAW Mode!")
         print(f"Input 1: {self.num_rows.get_text()}")
         print(f"Input 2: {self.num_cols.get_text()}")
@@ -74,13 +74,34 @@ class MainGame:
             return
         
         self.state = State.MAP
-        
+        self.grid = np.zeros((int(self.num_rows.get_text()), int(self.num_cols.get_text())))
+
         # Hide Menu UI
         self.start_button.hide()
         self.num_rows_label.hide()
         self.num_cols_label.hide()
         self.num_rows.hide()
         self.num_cols.hide()
+
+        # Show Map Mode UI 
+
+    def draw_grid(self) -> None:
+        # Viz parameters
+        rows, cols = self.grid.shape
+        # Simply use the full screen for now, maybe add margins later
+        cell_w = self.window_size[0] / cols
+        cell_h = self.window_size[1] / rows
+
+        for r in range(rows):
+            for c in range(cols):
+                # rect: (left, top, width, height)
+                rect = pygame.Rect(c * cell_w, r * cell_h, cell_w, cell_h)
+                
+                # Draw cell background (white for empty)
+                pygame.draw.rect(self.screen, (255, 255, 255), rect)
+                # Draw cell border (black)
+                pygame.draw.rect(self.screen, (0, 0, 0), rect, 1)
+        
 
     def run_loop(self):
         running = True
@@ -101,7 +122,7 @@ class MainGame:
                         if event.ui_element == self.start_button:
                             # Switch UI to map mode.
                             #TODO: Eventually add MENU <--> MAP <--> SIM movement.
-                            self.switch_to_map_mode_ui()
+                            self.from_menu_to_map()
 
                             
                 elif self.state == State.MAP:
@@ -118,8 +139,14 @@ class MainGame:
             # --- Drawing ---
             self.screen.fill((0, 0, 0)) # Clear screen
 
-            if self.state in (State.MENU, State.MAP):
+            if self.state == State.MENU:
                 self.ui_manager.draw_ui(self.screen)
+            
+            elif self.state == State.MAP:
+                self.draw_grid()
+                # Draw UI on top if needed (e.g. valid buttons)
+                self.ui_manager.draw_ui(self.screen)
+
             else:
                 # Draw simulation
                 pass
