@@ -1,3 +1,4 @@
 # Ignore virtual environment directories
 venv/
 .venv/
+__pycache__/
