@@ -7,6 +7,12 @@ import numpy as np
 
 from typing import Tuple
 
+RGB_WHT = (255, 255, 255)
+RGB_BLK = (0, 0, 0)
+RGB_RED = (255, 0, 0)
+RGB_GRN = (0, 255, 0)
+RGB_BLU = (0, 0, 255)
+
 class MainGame:
     def __init__(self):
         # pygame stuff
@@ -48,12 +54,12 @@ class MainGame:
             manager=self.ui_manager
         )
 
-        # TODO: Draw mode UI.
+        # TODO: Map mode UI.
 
         
         # Planning parameters
         self.start_point: Tuple[int, int] = (0, 0)
-        self.end_point: Tuple[int, int] = (0, 0)
+        self.end_point: Tuple[int, int] = (5, 3)
         self.grid: np.ndarray = np.zeros((1,1))
 
         # TODO: Planning mode viz parameters
@@ -88,19 +94,35 @@ class MainGame:
     def draw_grid(self) -> None:
         # Viz parameters
         rows, cols = self.grid.shape
-        # Simply use the full screen for now, maybe add margins later
-        cell_w = self.window_size[0] / cols
-        cell_h = self.window_size[1] / rows
+
+        # TODO: Move it out of here.
+        scaling = 0.75
+
+        cell_w = scaling*self.window_size[0] / cols
+        cell_h = scaling*self.window_size[1] / rows
+
+        left_edge = (self.window_size[0] - cell_w * cols) / 2
+        top_edge = (self.window_size[1] - cell_h * rows) / 2
 
         for r in range(rows):
             for c in range(cols):
+                # Mark the start and goals here.
+                if (r, c) == self.start_point:
+                    color_to_use = RGB_GRN
+                elif (r, c) == self.end_point:
+                    color_to_use = RGB_BLU
+                else:
+                    color_to_use = RGB_WHT
+
+                # TODO: Fancy graphic if they're the same? 
+
                 # rect: (left, top, width, height)
-                rect = pygame.Rect(c * cell_w, r * cell_h, cell_w, cell_h)
+                rect = pygame.Rect(left_edge + c * cell_w, top_edge + r * cell_h, cell_w, cell_h)
                 
                 # Draw cell background (white for empty)
-                pygame.draw.rect(self.screen, (255, 255, 255), rect)
+                pygame.draw.rect(self.screen, color_to_use, rect)
                 # Draw cell border (black)
-                pygame.draw.rect(self.screen, (0, 0, 0), rect, 1)
+                pygame.draw.rect(self.screen, RGB_BLK, rect, 1)
         
 
     def run_loop(self):
