@@ -1,7 +1,7 @@
 import pygame
 import pygame_gui
 import sys
-from state import State
+from enums import State, MapMode
 
 import numpy as np
 
@@ -24,33 +24,75 @@ class MainGame:
 
         # State tracker
         self.state = State.MENU
+        self.map_mode = MapMode.DRAW
 
         # TODO: Menu mode UI.
         self.start_button = pygame_gui.elements.UIButton(
-            relative_rect=pygame.Rect((350, 350), (100, 50)),
+            relative_rect=pygame.Rect((350, 450), (100, 50)),
             text='Go To Draw Mode.',
             manager=self.ui_manager
         )
 
-        # Labels
+        # --- Section 1: Grid Dimensions (Y=100) ---
         self.num_rows_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((250, 200), (100, 30)),
+            relative_rect=pygame.Rect((200, 100), (100, 30)),
             text="Number of Rows:",
             manager=self.ui_manager
         )
-        self.num_cols_label = pygame_gui.elements.UILabel(
-            relative_rect=pygame.Rect((250, 250), (100, 30)),
-            text="Number of Cols:",
+        self.num_rows = pygame_gui.elements.UITextEntryLine(
+            relative_rect=pygame.Rect((310, 100), (100, 30)),
             manager=self.ui_manager
         )
 
-        # Inputs
-        self.num_rows = pygame_gui.elements.UITextEntryLine(
-            relative_rect=pygame.Rect((360, 200), (200, 30)),
+        self.num_cols_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((450, 100), (100, 30)),
+            text="Number of Cols:",
             manager=self.ui_manager
         )
         self.num_cols = pygame_gui.elements.UITextEntryLine(
-            relative_rect=pygame.Rect((360, 250), (200, 30)),
+            relative_rect=pygame.Rect((560, 100), (100, 30)),
+            manager=self.ui_manager
+        )
+
+        # --- Section 2: Start Position (Y=200) ---
+        self.start_row_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((200, 200), (100, 30)),
+            text="Start Row:",
+            manager=self.ui_manager
+        )
+        self.start_row = pygame_gui.elements.UITextEntryLine(
+            relative_rect=pygame.Rect((310, 200), (100, 30)),
+            manager=self.ui_manager
+        )
+
+        self.start_col_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((450, 200), (100, 30)),
+            text="Start Col:",
+            manager=self.ui_manager
+        )
+        self.start_col = pygame_gui.elements.UITextEntryLine(
+            relative_rect=pygame.Rect((560, 200), (100, 30)),
+            manager=self.ui_manager
+        )
+
+        # --- Section 3: End Position (Y=300) ---
+        self.end_row_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((200, 300), (100, 30)),
+            text="End Row:",
+            manager=self.ui_manager
+        )
+        self.end_row = pygame_gui.elements.UITextEntryLine(
+            relative_rect=pygame.Rect((310, 300), (100, 30)),
+            manager=self.ui_manager
+        )
+
+        self.end_col_label = pygame_gui.elements.UILabel(
+            relative_rect=pygame.Rect((450, 300), (100, 30)),
+            text="End Col:",
+            manager=self.ui_manager
+        )
+        self.end_col = pygame_gui.elements.UITextEntryLine(
+            relative_rect=pygame.Rect((560, 300), (100, 30)),
             manager=self.ui_manager
         )
 
@@ -60,8 +102,10 @@ class MainGame:
         # Planning parameters
         self.start_point: Tuple[int, int] = (0, 0)
         self.end_point: Tuple[int, int] = (5, 3)
+        
         self.grid: np.ndarray = np.zeros((1,1))
-
+        self.grid_buttons = {} # Map (row_col) --> button
+        
         # TODO: Planning mode viz parameters
 
         self.setup()
@@ -71,23 +115,54 @@ class MainGame:
         self.run_loop()
 
     def from_menu_to_map(self) -> None:
-        print("Switching to DRAW Mode!")
+        print("Switching to MAP Mode!")
         print(f"Input 1: {self.num_rows.get_text()}")
         print(f"Input 2: {self.num_cols.get_text()}")
 
         if not self.num_rows.get_text().isnumeric() or not self.num_cols.get_text().isnumeric():
-            print('Invalid row/col count input.')
+            print('Invalid grid-size input.')
             return
         
-        self.state = State.MAP
-        self.grid = np.zeros((int(self.num_rows.get_text()), int(self.num_cols.get_text())))
 
+        self.grid = np.zeros((int(self.num_rows.get_text()), int(self.num_cols.get_text())))
+        grid_size = np.shape(self.grid)
+
+        if not self.start_row.get_text().isnumeric() or not self.start_col.get_text().isnumeric():
+            print('Invalid start row/col input.')
+            return
+        start_row = int(self.start_row.get_text())
+        start_col = int(self.start_col.get_text())
+        if not 0 <= start_row < grid_size[0] or not 0 <= start_col < grid_size[1]:
+            print('Start point outside grid')
+            return
+        self.start_point = (start_row, start_col)
+
+        if not self.end_row.get_text().isnumeric() or not self.end_col.get_text().isnumeric():
+            print('Invalid end row/col input.')
+            return
+        end_row = int(self.end_row.get_text())
+        end_col = int(self.end_col.get_text())
+        if not 0 <= end_row < grid_size[0] or not 0 <= end_col < grid_size[1]:
+            print('End point outside grid')
+            return
+        self.end_point = (end_row, end_col)
+
+
+        self.state = State.MAP
         # Hide Menu UI
         self.start_button.hide()
         self.num_rows_label.hide()
         self.num_cols_label.hide()
         self.num_rows.hide()
         self.num_cols.hide()
+        self.start_row_label.hide()
+        self.start_col_label.hide()
+        self.end_row_label.hide()
+        self.end_col_label.hide()
+        self.start_row.hide()
+        self.start_col.hide()
+        self.end_row.hide()
+        self.end_col.hide()
 
         # Show Map Mode UI 
 
