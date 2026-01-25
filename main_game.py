@@ -5,13 +5,18 @@ from enums import State, MapMode
 
 import numpy as np
 
-from typing import Tuple
+from typing import Tuple, Optional
+from python_algorithms.a_star_solver import AStarSolver
+import time
 
 RGB_WHT = (255, 255, 255)
 RGB_BLK = (0, 0, 0)
 RGB_RED = (255, 0, 0)
 RGB_GRN = (0, 255, 0)
 RGB_BLU = (0, 0, 255)
+RGB_YLW = (255, 255, 0)
+RGB_CYN = (0, 255, 255)
+RGB_GRY = (100, 100, 100)
 
 class MainGame:
     def __init__(self):
@@ -22,9 +27,14 @@ class MainGame:
         self.ui_manager = pygame_gui.UIManager(self.window_size)
         self.clock = pygame.time.Clock() 
 
+
+
         # State tracker
         self.state = State.MENU
         self.map_mode = MapMode.DRAW
+
+        self.frontier = set()
+        self.visited = set()
 
         # TODO: Menu mode UI.
         self.start_button = pygame_gui.elements.UIButton(
@@ -97,7 +107,12 @@ class MainGame:
         )
 
         # TODO: Map mode UI.
-
+        self.run_sim_button = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((350, 540), (100, 50)),
+            text='Run Simulation',
+            manager=self.ui_manager
+        )
+        self.run_sim_button.hide()
         
         # Planning parameters
         self.start_point: Tuple[int, int] = (0, 0)
@@ -105,7 +120,8 @@ class MainGame:
         
         self.grid: np.ndarray = np.zeros((1,1))
         self.grid_buttons = {} # Map (row_col) --> button
-        
+
+        self.solver = AStarSolver(start=self.start_point, end=self.end_point, grid=self.grid)
         # TODO: Planning mode viz parameters
 
         self.setup()
@@ -165,8 +181,19 @@ class MainGame:
         self.end_col.hide()
 
         # Show Map Mode UI 
+        # self.create_grid_buttons()
+        self.run_sim_button.show()
 
-    def draw_grid(self) -> None:
+    def from_map_to_loop(self) -> None:
+        print("Switching to LOOP Mode!")
+        self.state = State.LOOP
+        self.run_sim_button.hide()
+        # TODO: Hide grid buttons? Or keep them visually but disable interaction?
+        # For now, let's keep them but ignore clicks in LOOP state (handled by loop state check).
+
+        self.solver = AStarSolver(grid=self.grid, start=self.start_point, end=self.end_point)
+        
+    def draw_grid(self, just_visited: Optional[Tuple[int, int]] = None) -> None:
         # Viz parameters
         rows, cols = self.grid.shape
 
@@ -186,9 +213,17 @@ class MainGame:
                     color_to_use = RGB_GRN
                 elif (r, c) == self.end_point:
                     color_to_use = RGB_BLU
+                elif self.grid[r, c] == 1:
+                    color_to_use = RGB_BLK
+                elif (r, c) in self.frontier:
+                    color_to_use = RGB_YLW
+                elif (r,c) in self.visited:
+                    if (r, c) == just_visited:
+                        color_to_use = RGB_CYN
+                    else:
+                        color_to_use = RGB_GRY
                 else:
                     color_to_use = RGB_WHT
-
                 # TODO: Fancy graphic if they're the same? 
 
                 # rect: (left, top, width, height)
@@ -224,7 +259,12 @@ class MainGame:
                             
                 elif self.state == State.MAP:
                     # Handle draw mode input
-                    pass
+                    if event.type == pygame_gui.UI_BUTTON_PRESSED:
+                        if event.ui_element == self.run_sim_button:
+                            self.from_map_to_loop()
+                        elif event.ui_element in self.grid_buttons:
+                            r, c = self.grid_buttons[event.ui_element]
+                            self.on_grid_clicked(r, c)
 
             # --- Logic Updates ---
             self.ui_manager.update(time_delta)
@@ -245,11 +285,20 @@ class MainGame:
                 self.ui_manager.draw_ui(self.screen)
 
             else:
-                # Draw simulation
-                pass
-            
-            # Simple debug circle to prove we are rendering
-            # pygame.draw.circle(self.screen, (255, 255, 255), (10, 10), 5)
+                output = self.solver.solve()
+
+                self.visited.add(output.just_visited)
+                if output.just_visited in self.frontier:
+                    self.frontier.remove(output.just_visited)
+                for succ in output.new_frontier:
+                    if succ not in self.visited:
+                        self.frontier.add(succ)
+                self.draw_grid(output.just_visited)
+                self.ui_manager.draw_ui(self.screen)
+                if output.finished:
+                    print("Goal reached!")
+                    time.sleep(999)
+                time.sleep(0.5)
 
             pygame.display.flip()
             

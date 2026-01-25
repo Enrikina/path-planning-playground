@@ -1,0 +1,75 @@
+import numpy as np
+from typing import Tuple, Set, List 
+from dataclasses import dataclass
+import heapq
+
+@dataclass
+class AStarOutput:
+    new_frontier: List[Tuple[int, int]]
+    finished: bool 
+    just_visited: Tuple[int, int]
+
+@dataclass
+class AStarNode:
+    steps_taken: int
+    pos: Tuple[int, int]
+
+    def __lt__(self, other):
+        return self.steps_taken <= other.steps_taken
+
+class AStarSolver:
+    def __init__(self, start: Tuple[int, int], end: Tuple[int, int], grid: np.ndarray) -> None:
+        self.start = start
+        self.end = end
+        self.grid = grid
+        self.grid_size = np.shape(self.grid)
+
+        self.discovery = [(self.get_score(self.start), AStarNode(steps_taken=0, pos=self.start))]
+        heapq.heapify(self.discovery)
+
+        self.visited = set()
+
+    def get_score(self, node: Tuple[int, int], num_steps: int = 0) -> float: 
+        # Lower numbers are better.
+        distance_to_goal = abs(self.end[1] - node[1]) + abs(self.end[0] - node[0])
+        return num_steps + distance_to_goal
+
+    def get_successors(self, node: AStarNode) -> List[AStarNode]:
+        dirs = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+        cur_pos = node.pos
+
+        succs = []
+
+        for dir_row, dir_col in dirs:
+            new_row = cur_pos[0] + dir_row
+            new_col = cur_pos[1] + dir_col
+
+            if not 0 <= new_row < self.grid_size[0] or not 0 <= new_col < self.grid_size[1] or self.grid[new_row, new_col] == 1:
+                continue
+            succs.append(AStarNode(steps_taken=node.steps_taken + 1, pos=(new_row, new_col)))
+        return succs
+
+    def solve(self) -> AStarOutput:
+        while self.discovery: 
+            _, cur_node = heapq.heappop(self.discovery)
+            cur_pos = cur_node.pos
+
+            if cur_pos in self.visited:
+                continue
+            
+            self.visited.add(cur_pos)
+
+            # Goal check
+            if cur_pos == self.end:
+                return AStarOutput(new_frontier=set(), finished=True, just_visited=cur_pos)
+
+            # Successor finding 
+            new_succs = self.get_successors(cur_node)
+
+            for succ in new_succs:
+                heapq.heappush(self.discovery, (self.get_score(succ.pos, succ.steps_taken), succ))
+            return AStarOutput(new_frontier=[node.pos for node in new_succs], finished=False, just_visited=cur_pos)
+        
+
+        # Fail state.
+        return AStarOutput(new_frontier= set(), finished=False, just_visited=self.start)
