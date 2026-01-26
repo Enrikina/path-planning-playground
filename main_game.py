@@ -5,7 +5,7 @@ from enums import State, MapMode
 
 import numpy as np
 
-from typing import Tuple, Optional
+from typing import Tuple, Optional, List
 from python_algorithms.a_star_solver import AStarSolver
 import time
 
@@ -36,7 +36,7 @@ class MainGame:
         self.frontier = set()
         self.visited = set()
 
-        # TODO: Menu mode UI.
+        # Menu mode UI.
         self.start_button = pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((350, 450), (100, 50)),
             text='Go To Draw Mode.',
@@ -106,12 +106,27 @@ class MainGame:
             manager=self.ui_manager
         )
 
-        # TODO: Map mode UI.
+        # Map mode UI.
         self.run_sim_button = pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect((350, 540), (100, 50)),
             text='Run Simulation',
             manager=self.ui_manager
         )
+
+        self.add_obstacle_button = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((200, 540), (140, 50)),
+            text='Add Obstacle',
+            manager=self.ui_manager
+        )
+        self.add_obstacle_button.hide()
+
+        self.remove_obstacle_button = pygame_gui.elements.UIButton(
+            relative_rect=pygame.Rect((460, 540), (140, 50)),
+            text='Remove Obstacle',
+            manager=self.ui_manager
+        )
+        self.remove_obstacle_button.hide()
+
         self.run_sim_button.hide()
         
         # Planning parameters
@@ -181,21 +196,55 @@ class MainGame:
         self.end_col.hide()
 
         # Show Map Mode UI 
-        # self.create_grid_buttons()
+        self.create_grid_buttons()
         self.run_sim_button.show()
+        self.add_obstacle_button.show()
+        self.remove_obstacle_button.show()
+
+    def create_grid_buttons(self):
+        # Calculate grid dimensions (copied from draw_grid logic)
+        rows, cols = self.grid.shape
+        scaling = 0.75
+        cell_w = scaling*self.window_size[0] / cols
+        cell_h = scaling*self.window_size[1] / rows
+        left_edge = (self.window_size[0] - cell_w * cols) / 2
+        top_edge = (self.window_size[1] - cell_h * rows) / 2
+
+        for r in range(rows):
+            for c in range(cols):
+                rect = pygame.Rect(left_edge + c * cell_w, top_edge + r * cell_h, cell_w, cell_h)
+                btn = pygame_gui.elements.UIButton(
+                    relative_rect=rect,
+                    text='',
+                    manager=self.ui_manager
+                )
+                self.grid_buttons[btn] = (r, c)
+                
+    def on_grid_clicked(self, row, col):
+        if self.map_mode == MapMode.DRAW:
+            self.grid[row, col] = 1
+        elif self.map_mode == MapMode.ERASE:
+            self.grid[row, col] = 0
 
     def from_map_to_loop(self) -> None:
         print("Switching to LOOP Mode!")
         self.state = State.LOOP
         self.run_sim_button.hide()
-        # TODO: Hide grid buttons? Or keep them visually but disable interaction?
-        # For now, let's keep them but ignore clicks in LOOP state (handled by loop state check).
+        self.add_obstacle_button.hide()
+        self.remove_obstacle_button.hide()
+        
+        # Kill grid buttons
+        for btn in self.grid_buttons:
+            btn.kill()
+        self.grid_buttons.clear()
 
         self.solver = AStarSolver(grid=self.grid, start=self.start_point, end=self.end_point)
         
-    def draw_grid(self, just_visited: Optional[Tuple[int, int]] = None) -> None:
+    def draw_grid(self, just_visited: Optional[List[Tuple[int, int]]] = None) -> None:
         # Viz parameters
         rows, cols = self.grid.shape
+
+        just_visited_set = set(just_visited) if just_visited is not None else set()
 
         # TODO: Move it out of here.
         scaling = 0.75
@@ -217,11 +266,10 @@ class MainGame:
                     color_to_use = RGB_BLK
                 elif (r, c) in self.frontier:
                     color_to_use = RGB_YLW
+                elif (r, c) in just_visited_set:
+                    color_to_use = RGB_CYN
                 elif (r,c) in self.visited:
-                    if (r, c) == just_visited:
-                        color_to_use = RGB_CYN
-                    else:
-                        color_to_use = RGB_GRY
+                    color_to_use = RGB_GRY
                 else:
                     color_to_use = RGB_WHT
                 # TODO: Fancy graphic if they're the same? 
@@ -262,6 +310,12 @@ class MainGame:
                     if event.type == pygame_gui.UI_BUTTON_PRESSED:
                         if event.ui_element == self.run_sim_button:
                             self.from_map_to_loop()
+                        elif event.ui_element == self.add_obstacle_button:
+                            self.map_mode = MapMode.DRAW
+                            print("Switched to DRAW mode")
+                        elif event.ui_element == self.remove_obstacle_button:
+                            self.map_mode = MapMode.ERASE
+                            print("Switched to ERASE mode")
                         elif event.ui_element in self.grid_buttons:
                             r, c = self.grid_buttons[event.ui_element]
                             self.on_grid_clicked(r, c)
@@ -280,20 +334,21 @@ class MainGame:
                 self.ui_manager.draw_ui(self.screen)
             
             elif self.state == State.MAP:
-                self.draw_grid()
-                # Draw UI on top if needed (e.g. valid buttons)
+                # Draw UI first (so buttons are underneath), then grid colors on top
                 self.ui_manager.draw_ui(self.screen)
+                self.draw_grid()
 
             else:
                 output = self.solver.solve()
+                just_visited_node = output.just_visited_path[-1]
 
-                self.visited.add(output.just_visited)
-                if output.just_visited in self.frontier:
-                    self.frontier.remove(output.just_visited)
+                self.visited.add(just_visited_node)
+                if just_visited_node in self.frontier:
+                    self.frontier.remove(just_visited_node)
                 for succ in output.new_frontier:
                     if succ not in self.visited:
                         self.frontier.add(succ)
-                self.draw_grid(output.just_visited)
+                self.draw_grid(output.just_visited_path)
                 self.ui_manager.draw_ui(self.screen)
                 if output.finished:
                     print("Goal reached!")
