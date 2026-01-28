@@ -133,7 +133,7 @@ class MainGame:
         
         # Planning parameters
         self.start_point: Tuple[int, int] = (0, 0)
-        self.end_point: Tuple[int, int] = (5, 3)
+        self.end_point: Tuple[int, int] = (0, 0)
         
         self.grid: np.ndarray = np.zeros((1,1))
         self.grid_buttons = {} # Map (row_col) --> button

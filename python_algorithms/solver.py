@@ -7,5 +7,5 @@ class Solver(Protocol):
     def solve(self) -> SolverOutput:
         ...
 
-    def re_init(start=Tuple[int, int], end=Tuple[int, int], grid=np.ndarray):
+    def re_init(self, start=Tuple[int, int], end=Tuple[int, int], grid=np.ndarray):
         ...
