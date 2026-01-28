@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.14)
+project(path_planning_sim_cpp)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+include(FetchContent)
+
+FetchContent_Declare(
+    xtl
+    GIT_REPOSITORY https://github.com/xtensor-stack/xtl.git
+    GIT_TAG        0.7.5
+)
+
+FetchContent_Declare(
+    xtensor
+    GIT_REPOSITORY https://github.com/xtensor-stack/xtensor.git
+    GIT_TAG        0.24.0
+)
+
+FetchContent_MakeAvailable(xtl xtensor)
+
+add_library(path_planning_lib
+    include/a_star_solver.hpp
+    src/a_star_solver.cpp
+)
+
+target_include_directories(path_planning_lib PUBLIC include)
+target_link_libraries(path_planning_lib PUBLIC xtensor)

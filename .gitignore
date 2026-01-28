@@ -3,3 +3,11 @@ venv/
 .venv/
 __pycache__/
 .vscode/
+
+build/
+cmake-build-debug/
+*.o
+*.so
+*.dylib
+*.dll
+__pycache__/
