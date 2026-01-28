@@ -19,12 +19,14 @@ struct SolverOutput {
 
 struct AStarNode {
     int steps_taken;
-    vector<tuple<int, int>> path;
+    tuple<int, int> pose;
+    AStarNode* parent;
 
     auto operator<=>(const AStarNode& other) const {
         if (auto cmp = steps_taken <=> other.steps_taken; cmp != 0) return cmp;
-        return this <=> &other;
+        return pose <=> other.pose;
     }
+    bool operator==(const AStarNode& other) const = default;
 
 };
 
@@ -33,7 +35,7 @@ class AStarSolver {
     public:
         // Constructor.
         AStarSolver();
-        void re_init();
+        void re_init(tuple<int, int> start, tuple<int, int> end, xt::xtensor<int, 2> grid);
 
         // Solve method.
         SolverOutput solve();
@@ -43,8 +45,11 @@ class AStarSolver {
         tuple<int, int> end;
         xt::xtensor<int, 2> grid;
         tuple<int, int> grid_shape;
+        std::priority_queue<AStarNode, vector<AStarNode>, greater<AStarNode>> discovery;
 
-        std::priority_queue<AStarNode, vector<int>, greater<int>> min_heap;
+        void clear_discovery();
+        float get_score(AStarNode* node);
+        vector<AStarNode*> get_successors(AStarNode*);
 
 };
 
