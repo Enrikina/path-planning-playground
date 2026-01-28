@@ -1,13 +1,9 @@
 import numpy as np
-from typing import Tuple, Set, List 
+from typing import Tuple, List 
 from dataclasses import dataclass
 import heapq
+from python_algorithms.solver_output import SolverOutput
 
-@dataclass
-class AStarOutput:
-    new_frontier: List[Tuple[int, int]]
-    finished: bool 
-    just_visited_path: List[Tuple[int, int]]
 
 @dataclass
 class AStarNode:
@@ -18,7 +14,10 @@ class AStarNode:
         return self.steps_taken <= other.steps_taken
 
 class AStarSolver:
-    def __init__(self, start: Tuple[int, int], end: Tuple[int, int], grid: np.ndarray) -> None:
+    def __init__(self, start: Tuple[int, int] = (0,0), end: Tuple[int, int] = (0,0), grid: np.ndarray =np.zeros((1,1))) -> None:
+        self.re_init(start=start, end=end, grid=grid)
+
+    def re_init(self, start: Tuple[int, int], end: Tuple[int, int], grid: np.ndarray) -> None:
         self.start = start
         self.end = end
         self.grid = grid
@@ -49,7 +48,7 @@ class AStarSolver:
             succs.append(AStarNode(steps_taken=node.steps_taken + 1, path=node.path + [(new_row, new_col)]))
         return succs
 
-    def solve(self) -> AStarOutput:
+    def solve(self) -> SolverOutput:
         while self.discovery: 
             _, cur_node = heapq.heappop(self.discovery)
             cur_pos = cur_node.path[-1]
@@ -61,15 +60,15 @@ class AStarSolver:
 
             # Goal check
             if cur_pos == self.end:
-                return AStarOutput(new_frontier=set(), finished=True, just_visited_path=cur_node.path)
+                return SolverOutput(new_frontier=set(), finished=True, just_visited_path=cur_node.path)
 
             # Successor finding 
             new_succs = self.get_successors(cur_node)
 
             for succ in new_succs:
                 heapq.heappush(self.discovery, (self.get_score(succ.path[-1], succ.steps_taken), succ))
-            return AStarOutput(new_frontier=[node.path[-1] for node in new_succs], finished=False, just_visited_path=cur_node.path)
+            return SolverOutput(new_frontier=[node.path[-1] for node in new_succs], finished=False, just_visited_path=cur_node.path)
         
 
         # Fail state.
-        return AStarOutput(new_frontier= set(), finished=False, just_visited_path=self.start)
+        return SolverOutput(new_frontier= set(), finished=False, just_visited_path=self.start)

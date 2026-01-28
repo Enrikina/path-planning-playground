@@ -9,6 +9,8 @@ from typing import Tuple, Optional, List
 from python_algorithms.a_star_solver import AStarSolver
 import time
 
+from python_algorithms.solver import Solver
+
 RGB_WHT = (255, 255, 255)
 RGB_BLK = (0, 0, 0)
 RGB_RED = (255, 0, 0)
@@ -19,7 +21,7 @@ RGB_CYN = (0, 255, 255)
 RGB_GRY = (100, 100, 100)
 
 class MainGame:
-    def __init__(self):
+    def __init__(self, solver: Solver):
         # pygame stuff
         pygame.init()
         self.window_size = (800, 600)
@@ -136,8 +138,9 @@ class MainGame:
         self.grid: np.ndarray = np.zeros((1,1))
         self.grid_buttons = {} # Map (row_col) --> button
 
-        self.solver = AStarSolver(start=self.start_point, end=self.end_point, grid=self.grid)
-        # TODO: Planning mode viz parameters
+        # TODO: No dummies, just make the solver unusable at start.
+        self.solver = solver
+        solver.re_init(start=self.start_point, end=self.end_point, grid=self.grid)
 
         self.setup()
 
@@ -238,7 +241,7 @@ class MainGame:
             btn.kill()
         self.grid_buttons.clear()
 
-        self.solver = AStarSolver(grid=self.grid, start=self.start_point, end=self.end_point)
+        self.solver.re_init(grid=self.grid, start=self.start_point, end=self.end_point)
         
     def draw_grid(self, just_visited: Optional[List[Tuple[int, int]]] = None) -> None:
         # Viz parameters
