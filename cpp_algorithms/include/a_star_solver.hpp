@@ -37,7 +37,7 @@ class AStarSolver {
     public:
         // Constructor.
         AStarSolver();
-        void re_init(tuple<int, int> start, tuple<int, int> end, xt::xtensor<int, 2> grid);
+        void re_init(tuple<int, int> start, tuple<int, int> end, const xt::xtensor<int, 2>& grid);
 
         // Solve method.
         SolverOutput solve();
@@ -51,8 +51,8 @@ class AStarSolver {
         std::set<tuple<int, int>> visited;
 
         void clear_discovery();
-        int get_score(tuple<int, int> pose, int steps_taken);
-        vector<AStarNode> get_successors(AStarNode node);
+        int get_score(tuple<int, int> pose, int steps_taken) const;
+        vector<AStarNode> get_successors(const AStarNode& node) const;
 
 };
 

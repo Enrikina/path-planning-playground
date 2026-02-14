@@ -5,7 +5,7 @@ AStarSolver::AStarSolver() {
     this->re_init({0,0}, {0,0}, {{0}});
 }
 
-void AStarSolver::re_init(tuple<int, int> start, tuple<int, int> end, xt::xtensor<int, 2> grid) {
+void AStarSolver::re_init(tuple<int, int> start, tuple<int, int> end, const xt::xtensor<int, 2>& grid) {
     // Reset the inputs.
     this->start = start;
     this->end = end;
@@ -26,12 +26,13 @@ void AStarSolver::clear_discovery() {
     this->discovery = std::priority_queue<AStarNode, vector<AStarNode>, greater<AStarNode>>();
 }
 
-vector<AStarNode> AStarSolver::get_successors(AStarNode node) {
+vector<AStarNode> AStarSolver::get_successors(const AStarNode& node) const {
     vector<tuple<int, int>> directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto [cur_x, cur_y] = node.pose;
 
     vector<AStarNode> succs = {};
+    succs.reserve(4);
 
     for (tuple<int, int> direction : directions) {
         auto [delta_x, delta_y] = direction;
@@ -54,7 +55,7 @@ vector<AStarNode> AStarSolver::get_successors(AStarNode node) {
     return succs;
 }
 
-int AStarSolver::get_score(tuple<int, int> pose, int steps_taken) {
+int AStarSolver::get_score(tuple<int, int> pose, int steps_taken) const {
     auto [end_x, end_y] = this->end;
     auto [curr_x, curr_y] = pose;
 
