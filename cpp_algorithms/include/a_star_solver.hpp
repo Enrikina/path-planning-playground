@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <tuple>
-#include <unordered_set>
+#include <set>
 #include <queue> 
 #include <functional>
 #include <compare>
@@ -18,15 +18,14 @@ struct SolverOutput {
 };
 
 struct AStarNode {
+    float score; 
     int steps_taken;
     tuple<int, int> pose;
-    AStarNode* parent;
+    vector<tuple<int, int>> path_until_now;
 
-    auto operator<=>(const AStarNode& other) const {
-        if (auto cmp = steps_taken <=> other.steps_taken; cmp != 0) return cmp;
-        return pose <=> other.pose;
+    auto operator>(const AStarNode& other) const {
+        return this->score > other.score;
     }
-    bool operator==(const AStarNode& other) const = default;
 
 };
 
@@ -46,10 +45,11 @@ class AStarSolver {
         xt::xtensor<int, 2> grid;
         tuple<int, int> grid_shape;
         std::priority_queue<AStarNode, vector<AStarNode>, greater<AStarNode>> discovery;
+        std::set<tuple<int, int>> visited;
 
         void clear_discovery();
-        float get_score(AStarNode* node);
-        vector<AStarNode*> get_successors(AStarNode*);
+        int get_score(tuple<int, int> pose, int steps_taken);
+        vector<AStarNode> get_successors(AStarNode node);
 
 };
 

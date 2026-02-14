@@ -18,7 +18,13 @@ FetchContent_Declare(
     GIT_TAG        0.24.0
 )
 
-FetchContent_MakeAvailable(xtl xtensor)
+FetchContent_Declare(
+    pybind11
+    GIT_REPOSITORY https://github.com/pybind/pybind11.git
+    GIT_TAG        v2.11.1
+)
+
+FetchContent_MakeAvailable(xtl xtensor pybind11)
 
 add_library(path_planning_lib
     include/a_star_solver.hpp
