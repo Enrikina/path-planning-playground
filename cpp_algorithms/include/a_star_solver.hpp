@@ -21,10 +21,13 @@ struct AStarNode {
     float score; 
     int steps_taken;
     tuple<int, int> pose;
-    vector<tuple<int, int>> path_until_now;
+    vector<tuple<int, int>> just_visited_path;
 
     auto operator>(const AStarNode& other) const {
-        return this->score > other.score;
+        if (std::abs(this->score - other.score) > 1e-5) {
+            return this->score > other.score;
+        }
+        return this->steps_taken > other.steps_taken;
     }
 
 };

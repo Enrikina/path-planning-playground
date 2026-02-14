@@ -1,4 +1,4 @@
-#include "include/a_star_solver.hpp"
+#include "a_star_solver.hpp"
 #include <iostream>
 
 AStarSolver::AStarSolver() {
@@ -15,7 +15,7 @@ void AStarSolver::re_init(tuple<int, int> start, tuple<int, int> end, xt::xtenso
     this->clear_discovery();
 
     // Put the start node in discovery. Nullptr parent.
-    AStarNode start_node = AStarNode(this->get_score(this->start, 0), 0, start, {});
+    AStarNode start_node = AStarNode(this->get_score(this->start, 0), 0, start, {start});
     this->discovery.emplace(start_node);
 
     // Empty the set.
@@ -40,16 +40,14 @@ vector<AStarNode> AStarSolver::get_successors(AStarNode node) {
 
         if (0 <= new_x && new_x < this->grid.shape()[0] && 
         0 <= new_y && new_y < this->grid.shape()[1] && 
-        this->grid[new_x, new_y] != 1 && 
-        !this->visited.count({new_x, new_y})) {
+        this->grid(new_x, new_y) != 1) {
             tuple<int, int> new_pose = {new_x, new_y};
-            auto path_until_now = node.path_until_now;
-            path_until_now.push_back(new_pose);
+            auto just_visited_path = node.just_visited_path;
+            just_visited_path.push_back(new_pose);
 
-            AStarNode start_node = AStarNode(this->get_score(new_pose, node.steps_taken + 1), node.steps_taken + 1, new_pose, path_until_now);
+            AStarNode start_node = AStarNode(this->get_score(new_pose, node.steps_taken + 1), node.steps_taken + 1, new_pose, just_visited_path);
 
             succs.emplace_back(start_node);
-            this->visited.insert(new_pose);
         }
     }
 
@@ -70,8 +68,13 @@ SolverOutput AStarSolver::solve() {
         AStarNode current_node = this->discovery.top();
         this->discovery.pop();
 
+        if (this->visited.count(current_node.pose)) {
+            continue;
+        }
+        this->visited.insert(current_node.pose);
+
         if (current_node.pose == this->end) {
-            return SolverOutput({}, true, current_node.path_until_now);
+            return SolverOutput({}, true, current_node.just_visited_path);
         }
 
         auto succs = this->get_successors(current_node);
@@ -79,10 +82,10 @@ SolverOutput AStarSolver::solve() {
 
         for(auto succ: succs) {
             this->discovery.emplace(succ);
-            new_frontier.emplace_back(succ.path_until_now.back());
+            new_frontier.emplace_back(succ.just_visited_path.back());
         }
 
-        return SolverOutput(new_frontier, false, current_node.path_until_now);
+        return SolverOutput(new_frontier, false, current_node.just_visited_path);
 
     }
 

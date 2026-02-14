@@ -19,17 +19,23 @@ FetchContent_Declare(
 )
 
 FetchContent_Declare(
+    xtensor-python
+    GIT_REPOSITORY https://github.com/xtensor-stack/xtensor-python.git
+    GIT_TAG        0.26.1
+)
+
+FetchContent_Declare(
     pybind11
     GIT_REPOSITORY https://github.com/pybind/pybind11.git
     GIT_TAG        v2.11.1
 )
 
-FetchContent_MakeAvailable(xtl xtensor pybind11)
+FetchContent_MakeAvailable(xtl xtensor xtensor-python pybind11)
 
-add_library(path_planning_lib
-    include/a_star_solver.hpp
+pybind11_add_module(path_planning_cpp
+    src/bindings.cpp
     src/a_star_solver.cpp
 )
 
-target_include_directories(path_planning_lib PUBLIC include)
-target_link_libraries(path_planning_lib PUBLIC xtensor)
+target_include_directories(path_planning_cpp PUBLIC include)
+target_link_libraries(path_planning_cpp PRIVATE xtensor xtensor-python)
